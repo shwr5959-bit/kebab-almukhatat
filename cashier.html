@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة الكاشير | كباب المخطط</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0a; --card: #141414; --gold: #d4af37; --gold-light: #f5d061;
+      --text: #f5f5f5; --border: rgba(212,175,55,0.25);
+      --ok: #22c55e; --warn: #f59e0b; --info: #38bdf8; --err: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    h1 { color: var(--gold-light); font-size: 22px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button { border: none; border-radius: 10px; padding: 9px 14px; font-weight: 800; cursor: pointer; font-size: 13px; }
+    .btn-gold { background: linear-gradient(135deg, var(--gold-light), var(--gold)); color: #000; }
+    .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .login-box { max-width: 420px; margin: 60px auto; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 24px; }
+    .field { margin-top: 12px; }
+    label { display: block; font-size: 13px; color: var(--gold-light); margin-bottom: 6px; font-weight: 700; }
+    input { width: 100%; padding: 11px 12px; border-radius: 10px; background: #0b0b0b; border: 1px solid rgba(255,255,255,0.15); color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+    .order-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .order-top { display: flex; justify-content: space-between; align-items: center; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .st-received { background: rgba(245,158,11,0.18); color: var(--warn); }
+    .st-preparing { background: rgba(56,189,248,0.18); color: var(--info); }
+    .st-ready { background: rgba(34,197,94,0.18); color: var(--ok); }
+    .items { background: #0e0e0e; border-radius: 10px; padding: 10px; font-size: 13px; }
+    .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
+    .err { color: var(--err); font-size: 13px; margin-top: 10px; text-align: center; }
+    .live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); display: inline-block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="login-view" class="login-box">
+      <h1 style="text-align:center;">دخول موظفي كباب المخطط</h1>
+      <div class="field">
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="email" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <input type="password" id="password" autocomplete="current-password" />
+      </div>
+      <button class="btn-gold" style="width:100%; margin-top:16px;" onclick="login()">تسجيل الدخول</button>
+      <div class="err" id="login-err"></div>
+    </div>
+
+    <div id="dashboard-view" style="display:none;">
+      <header>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="live-dot" id="rt-dot"></span>
+          <h1>لوحة استقبال الطلبات</h1>
+        </div>
+        <div class="controls">
+          <button class="btn-gold" id="sound-btn" onclick="toggleSound()">تفعيل صوت التنبيه</button>
+          <button class="btn-ghost" onclick="loadOrders()">تحديث</button>
+          <button class="btn-ghost" onclick="logout()">خروج</button>
+        </div>
+      </header>
+      <div class="grid" id="orders-grid"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    const SUPABASE_URL = 'https://ptwqpkfectyotktocgb.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_GOw3CF4RzcF2tTI58PG5CA_CaGC7Hkw';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let soundEnabled = false;
+    let channel = null;
+
+    function playChime() {
+      if (!soundEnabled) return;
+      const ctx = new (window.AudioContext || window.webkit
